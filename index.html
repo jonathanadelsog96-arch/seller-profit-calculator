@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Seller Profit Calculator</title>
+<style>
+:root{font-family:system-ui,-apple-system,sans-serif;color:#183332;background:#f3f7f6;line-height:1.5}
+*{box-sizing:border-box}body{margin:0}main{max-width:780px;margin:auto;padding:24px 16px 40px}header{margin-bottom:22px}
+h1{font-size:clamp(1.7rem,5vw,2.8rem);line-height:1.1;margin:8px 0}p{margin:8px 0}small,.muted{color:#526b69}
+.panel{background:white;border:1px solid #dce8e6;border-radius:18px;padding:20px;margin-bottom:16px}
+.fields,.metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+label{display:block;font-size:.9rem;font-weight:650}input{font:inherit;width:100%;border:1px solid #aabdb9;border-radius:9px;padding:12px;margin-top:5px;color:#183332;background:white}input:focus{outline:3px solid #8bc9bc;outline-offset:1px}
+h2{font-size:1.1rem;margin:0 0 14px}.total{background:#153e38;color:white;border-radius:14px;padding:18px;margin-bottom:14px}.total small{color:#cbe8df}.amount{font-size:clamp(1.6rem,6vw,2.5rem);font-weight:750;overflow-wrap:anywhere}.metric{background:#edf5f2;border-radius:12px;padding:12px}.metric strong{display:block;font-size:1.2rem;overflow-wrap:anywhere}
+button{font:inherit;border:0;background:#18745f;color:white;padding:10px 16px;border-radius:9px;font-weight:650;cursor:pointer}button:focus-visible{outline:3px solid #8bc9bc;outline-offset:2px}.negative{color:#ffb7b4}.tag{font-size:.75rem;letter-spacing:.12em;font-weight:750;color:#18745f}
+@media(max-width:410px){.fields{grid-template-columns:1fr}.panel{padding:16px}}
+</style>
+</head>
+<body><main>
+<header><div class="tag">OPEN SOURCE · SELLER TOOLS</div><h1>Seller Profit Calculator</h1><p class="muted">Know what you actually earn on every sale. No sign-up required.</p></header>
+<section class="panel" aria-labelledby="inputs"><h2 id="inputs">Your sale (USD)</h2><div class="fields">
+<label>Sale price ($)<input id="price" type="number" min="0" step="0.01" value="50" inputmode="decimal"></label>
+<label>Product cost ($)<input id="cost" type="number" min="0" step="0.01" value="14" inputmode="decimal"></label>
+<label>Shipping you pay ($)<input id="shipping" type="number" min="0" step="0.01" value="5" inputmode="decimal"></label>
+<label>Platform fee (%)<input id="fee" type="number" min="0" max="100" step="0.01" value="10" inputmode="decimal"></label>
+<label>Other costs per sale ($)<input id="other" type="number" min="0" step="0.01" value="2" inputmode="decimal"></label>
+<label>Units sold<input id="units" type="number" min="1" max="1000000" step="1" value="1" inputmode="numeric"></label>
+</div><p id="error" role="alert" style="color:#a62d27" hidden>Enter valid non-negative costs, a fee between 0 and 100%, and 1–1,000,000 whole units.</p><p><button id="reset" type="button">Reset example</button></p><small>Enter your actual platform fee. The example is not a live platform rate.</small></section>
+<section class="panel" aria-labelledby="results"><h2 id="results">Estimated results</h2><div aria-live="polite">
+<div class="total"><small>Net profit (all units)</small><div class="amount" id="net">$24.00</div></div>
+<div class="metrics"><div class="metric">Gross revenue<strong id="revenue"></strong></div><div class="metric">Total costs<strong id="costs"></strong></div><div class="metric">Profit per unit<strong id="unitprofit"></strong></div><div class="metric">Profit margin<strong id="margin"></strong></div><div class="metric">Platform fees<strong id="fees"></strong></div><div class="metric">Break-even price<strong id="breakeven"></strong></div></div></div></section>
+<footer><small>Estimates only. Sales tax, refunds, income taxes, and marketplace-specific fee rules are not automatically included. All calculations happen on your device.</small></footer>
+</main>
+<script>
+function calculate(price,cost,shipping,fee,other,units){
+ const perFee=price*fee/100;
+ const expense=cost+shipping+other+perFee;
+ const unitProfit=price-expense;
+ return {net:unitProfit*units,revenue:price*units,costs:expense*units,unitprofit:unitProfit,margin:price>0?unitProfit/price*100:null,fees:perFee*units,breakeven:fee<100?(cost+shipping+other)/(1-fee/100):null};
+}
+const ids=['price','cost','shipping','fee','other','units'], defaults=[50,14,5,10,2,1], money=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'});
+const get=id=>document.getElementById(id);
+function update(){
+ const vals=ids.map(id=>get(id).valueAsNumber);
+ const [price,cost,shipping,fee,other,units]=vals;
+ const valid=vals.every(v=>Number.isFinite(v)&&v>=0)&&fee<=100&&Number.isInteger(units)&&units>=1&&units<=1000000;
+ get('error').hidden=valid;
+ const result=valid?calculate(...vals):{};
+ for(const key of ['net','revenue','costs','unitprofit','margin','fees','breakeven']){
+ const v=result[key];
+ get(key).textContent=Number.isFinite(v)?(key==='margin'?v.toFixed(1)+'%':money.format(v)):'—';
+ }
+ get('net').classList.toggle('negative',valid&&result.net<0);
+}
+for(const id of ids)get(id).addEventListener('input',update);
+get('reset').addEventListener('click',()=>{ids.forEach((id,i)=>get(id).value=defaults[i]);update();});
+update();
+</script></body></html>
